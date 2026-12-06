@@ -2,6 +2,48 @@
 
 All notable changes to `pii-protector` are documented here.
 
+## [2.4.0]
+
+### Added
+- **18 new PII types.**
+  - India: `AADHAAR_VID`, `ABHA_NUMBER`, `ABHA_ADDRESS`, `CIN`, `TAN`,
+    `VEHICLE_REG_IN` (incl. Bharat series), `UDYAM_REG`.
+  - Financial: `IBAN`, `SWIFT_BIC`, `US_ROUTING_NUMBER`, `CRYPTO_WALLET` (BTC, ETH).
+  - UK: `UK_NINO`, `UK_NHS_NUMBER`.
+  - Device / location: `IMEI`, `MAC_ADDRESS`, `IPV6_ADDRESS`, `GPS_COORDINATES`.
+- **Checksum validation** for GSTIN (mod-36), IBAN (mod-97), ABA routing,
+  NHS (mod-11), IMEI (Luhn) and Bitcoin addresses (base58check / bech32), so
+  these are reported without a keyword and look-alikes are not.
+- **Long text is scanned whole.** Text over `max_text_length` is scanned in
+  overlapping windows instead of being cut off, which silently missed PII.
+
+### Changed
+- **GSTIN**: state code and check character are verified; "GST No:" style labels
+  are recognised. With a GST keyword nearby a bad check character is still reported.
+- **IFSC**: without a keyword only known bank codes are reported; "IFSC Code:"
+  labels are recognised.
+- **Risk score**: Aadhaar, Aadhaar VID, PAN, Indian passport/bank account/voter
+  ID/driving licence, ABHA, IBAN, SIN, NINO and NHS numbers now count as
+  high-value PII (10 points, was 3).
+- **Credit cards**: the Luhn check now applies to formatted numbers too.
+- A regex match confirmed by checksum, issuer format or keyword now beats a
+  model's guess on the same span.
+
+### Fixed
+- **False positives from a global case-insensitive flag.** All patterns were
+  compiled with `IGNORECASE`, so `[A-Z]` matched lower case: "Regards, thanks for
+  everything" was a NAME, "order abc1234567" a VOTER_ID.
+- **US phone numbers** with area codes starting 6–9 (e.g. 917-555-1234) were missed.
+- **PANs ending in X, Y or Z** were rejected; the last character is a check letter.
+- **Import side effects**: importing the package silenced all warnings in the
+  host application and configured the root logger. Per-call timing logs are now DEBUG.
+- **Model entity text** carried tokenizer spacing and punctuation (`' Infosys,'`);
+  spans are now taken from the input and trimmed.
+- **Field labels as entities**: "Aadhaar", "DOB", "IFSC", "NHS" were reported as
+  ORGANIZATION by spaCy / the NER model.
+- The `config` constructor argument was only partly applied; `confidence_threshold=0.0`
+  was ignored; `pii-detect --file` failed on non-ASCII files on Windows.
+
 ## [2.3.0]
 
 ### Performance
