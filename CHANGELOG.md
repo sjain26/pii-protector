@@ -2,6 +2,11 @@
 
 All notable changes to `pii-protector` are documented here.
 
+## [3.0.1]
+
+No code changes. First release published from GitHub Actions with PyPI
+provenance, so each file on PyPI shows the repository and commit it was built from.
+
 ## [3.0.0]
 
 ### Changed
