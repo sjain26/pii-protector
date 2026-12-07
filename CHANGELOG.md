@@ -2,10 +2,88 @@
 
 All notable changes to `pii-protector` are documented here.
 
+## [3.0.0]
+
+### Changed
+- **New default PII model:** `jainsatyam26/pii-protector-mdeberta-v3` (English,
+  Hindi, Hinglish). The first run downloads 1.1 GB. Licence: CC BY-NC 4.0,
+  commercial use only with the author's written permission.
+- **The model reads every text.** Before, texts that regex was sure about skipped
+  the models. Pass `enable_early_stop=True` to skip it again.
+- **Presidio is automatic.** It runs only when the PII model is not loaded. Use
+  `use_presidio=True` or `pii-detect --presidio` to run both.
+- IDs whose exact type is not known are reported as `ID_NUMBER`, `ACCOUNT_NUMBER`
+  or `VEHICLE_ID`.
+
+### Removed
+- The models `pii-ner-onnx` and `pii-detector-onnx` are no longer used.
+- The `TRANSFORMER_MODEL_NAME` and `PII_MODEL_NAME` environment variables are
+  ignored. Use `pii_model=` and `transformer_model=` instead.
+- There is no default NER model. `use_transformers=True` needs `transformer_model=`.
+
+### Benchmark (F1 on 1,400 texts, CPU, 2.4.1 → 3.0.0 default)
+- All texts: 0.58 → 0.93; Hindi: 0.19 → 0.87; time per text: 216 → 104 ms.
+- ai4privacy 400k, not used in training: 0.66 → 0.74. The other texts share
+  their sources with the training data.
+
+## [2.5.0]
+
+### Added
+- **Context words in English, Hinglish and Hindi.** A word near a number now
+  decides its type: "khata number 50100234567890", "मेरा आधार नंबर ...",
+  "... mera VID hai", "पासपोर्ट नंबर M1234567". Covers Aadhaar, VID, ABHA, UAN, bank
+  account, IFSC, card, IMEI, passport, voter ID, driving licence, PIN code, NHS
+  and ABA routing numbers. A nearer word such as "order" or "ticket" blocks it.
+- **Optional Hindi / Hinglish model**, `jainsatyam26/pii-protector-mdeberta-v3`.
+  Set it with `pii_model=` or the new `pii-detect --pii-model NAME`. The default
+  models are unchanged. Licence: CC BY-NC 4.0, commercial use only with the
+  author's written permission.
+- New broad types from that model only: `ID_NUMBER`, `ACCOUNT_NUMBER`, `VEHICLE_ID`.
+
+### Fixed
+- **Aadhaar VID half masked.** In "Aadhaar 9131 2478 5520 8164" only the first 12
+  digits were reported, as `AADHAAR`. All 16 are now one `AADHAAR_VID`.
+- **Card number read as Aadhaar.** The first 12 digits of a 16-digit number are no
+  longer reported as `AADHAAR`.
+- **Aadhaar written with dashes** (2345-6789-0124) was missed.
+- **IMEI read as a phone number** when the text said "phone" or "device".
+
+### Docs
+- The README now lists the model licences. The default PII model is
+  non-commercial (CC BY-NC-ND 4.0); this was not stated before.
+
+### Benchmark (F1 on 1,400 texts, CPU)
+- Default models: 0.58, 216 ms per text.
+- Optional model + regex: 0.93, 126 ms per text. Most of these texts share their
+  sources with its training data; on ai4privacy 400k, which does not, 0.66 → 0.74.
+
+## [2.4.1]
+
+Fixes found by benchmarking 2.4.0 against 2.3.0 on the ai4privacy English
+validation set and a synthetic Indian PII set.
+
+### Fixed
+- **Models skipped too often.** One confident regex hit (for example a BIC code)
+  made the detector skip the NER and PII models for the whole text, so a number
+  regex could not place ("Social: 710 84 0300") was missed. A text that still
+  holds an unplaced ID-like number now always goes to the models.
+- **Bank account read as Aadhaar.** A 12-digit account number that passes the
+  Aadhaar checksum by chance (1 in 10) no longer overrides an "Account number"
+  label.
+- **Driving licence read as IBAN.** An IBAN must now have the right length for
+  its country, so other IDs that pass mod-97 by chance are not reported as IBAN.
+- **Mobile number inside a longer code.** A 10-digit Indian mobile number is no
+  longer reported when letters sit right before or after it
+  ("US6043659411UMU0610").
+
+### Benchmark (typed F1, 2.3.0 → 2.4.1)
+- India synthetic, regex only: 0.775 → 0.936; all layers: 0.677 → 0.882.
+- ai4privacy English, regex only: 0.328 → 0.325; all layers: 0.640 → 0.645.
+
 ## [2.4.0]
 
 ### Added
-- **18 new PII types.**
+- **17 new PII types.**
   - India: `AADHAAR_VID`, `ABHA_NUMBER`, `ABHA_ADDRESS`, `CIN`, `TAN`,
     `VEHICLE_REG_IN` (incl. Bharat series), `UDYAM_REG`.
   - Financial: `IBAN`, `SWIFT_BIC`, `US_ROUTING_NUMBER`, `CRYPTO_WALLET` (BTC, ETH).

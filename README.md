@@ -1,6 +1,6 @@
 # pii-protector
 
-**Production-grade PII (Personally Identifiable Information) detection** with a sequential multi-model ensemble. Fast by design — 90%+ of texts are handled by the regex layer alone in under 3ms, with heavier NER models invoked only when needed.
+PII (Personally Identifiable Information) detection for English, Hindi and Hinglish text. Regex patterns with checksums find structured IDs; a multilingual model finds names, companies and addresses.
 
 [![PyPI version](https://img.shields.io/pypi/v/pii-protector.svg)](https://pypi.org/project/pii-protector/)
 [![Python](https://img.shields.io/pypi/pyversions/pii-protector.svg)](https://pypi.org/project/pii-protector/)
@@ -16,15 +16,16 @@
 # Regex layer only — zero dependencies, works out of the box
 pip install pii-protector
 
-# + Presidio / spaCy NER (Layer 2)
-pip install "pii-protector[presidio]"
-
-# + NER transformer & PII model (Layers 3 & 4, ONNX Runtime)
+# + PII model: English, Hindi, Hinglish (ONNX Runtime)
 pip install "pii-protector[transformers]"
 
-# Everything
-pip install "pii-protector[full]"
+# + Presidio / spaCy names, without the PII model
+pip install "pii-protector[presidio]"
 ```
+
+The first run downloads the PII model (1.1 GB). **The model is free for non-commercial
+use only; commercial use needs the author's written permission.** Regex only
+(`use_pii_model=False`) is MIT.
 
 ## Quick start
 
@@ -55,20 +56,14 @@ echo "Contact test@mail.com or Aadhaar 1234 5678 9012" | pii-detect
 ## Architecture
 
 ```
-Layer 1 — Regex                  always runs              ~0.3–3ms
-    ↓  escalation score >= 3?
-Layer 2 — Presidio + spaCy NER   names / orgs / loc       ~5ms
-    ↓  confidence low or conflict?
-Layer 3 — NER Transformer        high-accuracy names      ~20ms
-    +
-Layer 4 — PII Model              structured PII           ~15ms
+Regex       always runs                                      ~2 ms
+PII model   English, Hindi, Hinglish; reads every text       ~104 ms on CPU
+Presidio    only when the PII model is not loaded, or on request
 ```
-
-Each layer decides whether the next one is needed. On clean structured text, only Layer 1 runs.
 
 ## What it detects
 
-Emails, phone numbers, credit cards, and a broad set of **India-specific** (PAN, Aadhaar, mobile) and **North America** identifiers, plus API secrets, cloud-provider keys, and more — with optional NER layers for names, organizations, and locations.
+Emails, phone numbers, credit cards, and a broad set of **India-specific** (PAN, Aadhaar, mobile) and **North America** identifiers, plus API secrets, cloud-provider keys, and more — with an optional model for names, organizations, and addresses.
 
 ---
 
@@ -85,4 +80,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to write a report that gets fixed
 
 ## License
 
-[MIT](LICENSE) © tensoryug
+Code: [MIT](LICENSE) © tensoryug. PII model: CC BY-NC 4.0, commercial use only with written permission.
